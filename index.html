@@ -67,6 +67,8 @@ body { padding: 82px 16px 36px; }
 .tomorrow { font-size: 12px; }
 .preview { display: none; }
 .preview.show { display: block; }
+.controls button:disabled { opacity:.45; cursor:default; }
+.controls button:disabled:hover { background:white; }
 @media (max-width: 600px) {
  body { padding: 72px 12px 30px; }
  .bee { width: 39px; }
@@ -98,7 +100,7 @@ body { padding: 82px 16px 36px; }
 <p class="description">An assortment of thoughts, curiosities, and occasional nonsense.</p>
 <p class="byline">Created by Debbie Kerr</p>
 </footer>
-<div id="preview" class="preview">DESIGN PREVIEW — Use these buttons to explore different days.
+<div id="preview" class="preview"><span id="preview-label" hidden>DESIGN PREVIEW — Use these buttons to explore different days.</span>
 <div class="controls"><button id="prev" aria-label="Previous day"><span aria-hidden="true">←</span> Previous</button><button id="today">Today</button><button id="next" aria-label="Next day">Next <span aria-hidden="true">→</span></button></div></div>
 </main>
 <script>
@@ -107,11 +109,18 @@ const params=new URLSearchParams(location.search);
 const isPreview=params.get('preview')==='1';
 const previewDate=params.get('date');
 let offset=0;
-if(isPreview)document.getElementById('preview').classList.add('show');
+if(isPreview)document.getElementById('preview-label').hidden=false;
 function localDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function show(){
  const now=new Date();
  const base=(isPreview&&/^\d{4}-\d{2}-\d{2}$/.test(previewDate||'')) ? new Date(previewDate+'T12:00:00') : new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
+ const launch=new Date(2026,11,25,12);
+ const earliest=Math.round((Date.UTC(2026,11,25)-Date.UTC(base.getFullYear(),base.getMonth(),base.getDate()))/86400000);
+ if(!isPreview)offset=Math.min(0,Math.max(Math.min(0,earliest),offset));
+ document.getElementById('preview').classList.toggle('show',isPreview||base>=launch);
+ document.getElementById('prev').disabled=!isPreview&&offset<=earliest;
+ document.getElementById('next').disabled=!isPreview&&offset>=0;
+ document.getElementById('today').disabled=!isPreview&&offset===0;
  const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+offset,12);
  const key=localDay(d);
  const item=messages[key] || (key<'2026-12-25' ?
