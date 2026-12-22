@@ -1,7 +1,7 @@
 """Generate the One Good Thing RSS feed from the site's dated editions."""
 
 import argparse
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from email.utils import format_datetime
 from html import escape
 import json
@@ -16,6 +16,13 @@ SITE = "https://onegoodthing.dskerr.com/"
 FEED = "https://raw.githubusercontent.com/dkerr52/one-good-thing/main/email-feed.xml"
 EASTERN = ZoneInfo("America/New_York")
 FIRST_AUTOMATIC_EDITION = date(2026, 12, 27)
+
+
+def edition_date(now):
+    eastern_now = now.astimezone(EASTERN)
+    if eastern_now.hour == 23:
+        return eastern_now.date() + timedelta(days=1)
+    return eastern_now.date()
 
 
 def make_feed(day, editions):
@@ -58,7 +65,7 @@ def main():
     if marker is None:
         raise ValueError("Could not find the dated editions in index.html")
     editions, _ = json.JSONDecoder().raw_decode(html[marker.end():])
-    day = args.date or datetime.now(EASTERN).date()
+    day = args.date or edition_date(datetime.now(EASTERN))
     args.output.write_bytes(make_feed(day, editions))
 
 
