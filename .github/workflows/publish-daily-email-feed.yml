@@ -1,6 +1,12 @@
 name: Publish One Good Thing email feed
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - tools/publish_daily_feed.py
+      - .github/workflows/publish-daily-email-feed.yml
   schedule:
     - cron: '17 10,11 * * *'
   workflow_dispatch:
