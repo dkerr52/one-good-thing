@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
+from urllib.parse import urljoin
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,9 +47,17 @@ def make_feed(day, editions):
             f"{SITE}editions/{day.isoformat()}"
         )
         ET.SubElement(item, "pubDate").text = format_datetime(published)
-        ET.SubElement(item, "description").text = "<br>".join(
-            escape(line) for line in edition["text"].splitlines()
-        )
+        description = "<br>".join(escape(line) for line in edition["text"].splitlines())
+        if edition.get("image"):
+            image_url = urljoin(SITE, edition["image"])
+            image_alt = escape(edition.get("imageAlt", ""), quote=True)
+            description = (
+                '<p style="text-align:center;margin:0 0 16px;">'
+                f'<img src="{escape(image_url, quote=True)}" alt="{image_alt}" '
+                'width="113" style="display:inline-block;width:113px;max-width:100%;height:auto;border:0;">'
+                "</p>" + description
+            )
+        ET.SubElement(item, "description").text = description
 
     ET.indent(rss)
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
